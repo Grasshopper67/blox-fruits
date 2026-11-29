@@ -53,10 +53,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x78bfe5);scene.fog=new THREE.FogExp2(0x78bfe5,0.0062);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xffffff,0x4a6b52,2.2));
-const sun=new THREE.DirectionalLight(0xfff5e1,3.0);sun.position.set(-35,55,35);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff5e1,3.0);sun.position.set(-35,55,35);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
 
 const mat=(c,r=.7,m=0.1,em=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:em});
 const grass=mat(0x3e9b46,0.8),sand=mat(0xdcbf78,0.7),wood=mat(0x754728,0.6),leaf=mat(0x277d48,0.6),leaf2=mat(0x3b9c55,0.6),stone=mat(0x777e87,0.5),blue=mat(0x24528c,0.4,0.2),gold=mat(0xffc94f,0.3,0.6),skin=mat(0xe9b88f,0.8),enemyMat=mat(0x9b3f35,0.7),dark=mat(0x263244,0.6),leather=mat(0x56351f,0.7),red=mat(0x9f2932,0.6),roofRed=mat(0x9d4c37,0.7),wallCream=mat(0xf2e3c6,0.8),trimDark=mat(0x3a2213,0.6);
@@ -117,7 +117,7 @@ for(let i=0;i<24;i++){let a=i*2.6,r=15+(i%5)*2;tree(Math.cos(a)*r,Math.sin(a)*r,
 const detailGreen=mat(0x72b85b,.9),pebbleMat=mat(0x9b9b8a,.95),lanternGlow=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffa52d,emissiveIntensity:1.6});
 for(let i=0;i<64;i++){const a=i*2.399,r=5+(i%13)*1.18,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<3.2&&z>0&&z<17)continue;const tuft=new THREE.Group();tuft.position.set(x,.08,z);island.add(tuft);for(let j=0;j<3;j++){let blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.32+(j%2)*.12,5),detailGreen);blade.position.set((j-1)*.09,.15,0);blade.rotation.z=(j-1)*.35;tuft.add(blade)}}
 for(let i=0;i<28;i++){const a=i*2.17,r=7+(i%8)*1.65;const peb=new THREE.Mesh(new THREE.DodecahedronGeometry(.12+(i%3)*.06,0),pebbleMat);peb.position.set(Math.cos(a)*r,.06,Math.sin(a)*r);peb.rotation.set(i*.7,i*.4,i*.3);island.add(peb)}
-function addLantern(x,z){const g=new THREE.Group();g.position.set(x,0,z);island.add(g);cyl(g,0,1.2,0,.07,.09,2.4,wood,8);box(g,0,2.15,0,.48,.48,.48,dark);ball(g,0,2.15,.03,.16,lanternGlow);const light=new THREE.PointLight(0xffc36b,1.0,7);light.position.set(0,2.15,.2);g.add(light)}
+function addLantern(x,z){const g=new THREE.Group();g.position.set(x,0,z);island.add(g);cyl(g,0,1.2,0,.07,.09,2.4,wood,8);box(g,0,2.15,0,.48,.48,.48,dark);ball(g,0,2.15,.03,.16,lanternGlow);// Lantern glow is baked into the emissive bulb to keep rendering lightweight.}
 addLantern(-4,7);addLantern(4,7);addLantern(-7,-5);addLantern(7,-6);
 
 
@@ -303,7 +303,12 @@ $('acceptQuestBtn').onclick=()=>{
 };
 
 const keys={};let started=false,yaw=0,pitch=.2,isRightMouseDown=false,lastMouseX=0,lastMouseY=0;
-$('start').onclick=()=>{$('overlay').style.display='none';started=true};
+$('start').addEventListener('click',()=>{
+  $('overlay').style.display='none';
+  started=true;
+  camera.position.set(0,7,25);
+  camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
+});
 
 window.addEventListener('mousedown',e=>{
   if(e.button===2){isRightMouseDown=true;lastMouseX=e.clientX;lastMouseY=e.clientY;e.preventDefault()}
@@ -337,7 +342,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{for(let k in keys)keys[k]=false});
 
-$('interact').onclick=()=>{
+$('interact').addEventListener('click',()=>{
   if(player.position.distanceTo(dealer.position)<4.5)openShop();
   else if(player.position.distanceTo(questGiver1.position)<4.5 && activeQuest!=='bandits'){
     openQuestModal('bandits');
@@ -492,5 +497,5 @@ function animate(){
   renderer.render(scene,camera);
 }
 hud();animate();
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
 </script></body></html>
