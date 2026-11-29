@@ -20,11 +20,11 @@
 #toast.show{opacity:1}
 #fruit{position:absolute;right:14px;bottom:14px;font-size:12px}
 #cross{position:absolute;left:50%;top:50%;font-size:22px;opacity:.5;transform:translate(-50%,-50%)}
-#interact{position:absolute;left:50%;bottom:105px;transform:translateX(-50%);display:none;font-weight:900;background:#132744eF;border:2px solid #ffd36b;border-radius:10px;padding:10px 16px;color:#ffe28a}
+#interact{position:absolute;left:50%;bottom:105px;transform:translateX(-50%);display:none;font-weight:900;background:#132744eF;border:2px solid #ffd36b;border-radius:10px;padding:10px 16px;color:#ffe28a;pointer-events:auto;cursor:pointer}
 #shop{position:fixed;inset:0;display:none;place-items:center;background:#061426aa;z-index:5;pointer-events:auto}
 #shop .card{width:min(390px,calc(100% - 28px));text-align:center;padding:24px}
 #shop h2{margin:0;color:#ffe18a}#shop p{margin:10px 0 18px}#shop .close{margin-top:10px;background:#304765;color:white}
-#overlay{position:fixed;inset:0;display:grid;place-items:center;background:#08172bb8;z-index:4}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:#08172bb8;z-index:4;pointer-events:auto}
 #overlay .card{width:min(480px,calc(100% - 28px));text-align:center;padding:28px}
 h1{margin:0;color:#ffe18a;font-size:34px;letter-spacing:2px}p{color:#d4e8ff;line-height:1.55;font-size:14px}
 button{border:0;border-radius:10px;padding:13px 23px;background:linear-gradient(135deg,#ffe38b,#ff9c56);font-weight:1000;color:#37210e;cursor:pointer;font-size:14px}
@@ -37,76 +37,73 @@ button{border:0;border-radius:10px;padding:13px 23px;background:linear-gradient(
  <div id="bottom">
   <div class="skill"><div class="key">Z</div>EMBER FIST</div><div class="skill"><div class="key">X</div>FLAME BURST</div><div class="skill"><div class="key">C</div>FIRE DASH</div><div class="skill"><div class="key">F</div>MELEE</div>
  </div>
- <div id="help" class="panel">W A S D · Move &nbsp; SPACE · Jump<br>SHIFT · Sprint &nbsp; Mouse · Camera<br>Click / F · Punch or slash &nbsp; E · Dealer</div>
+ <div id="help" class="panel">W A S D · Move &nbsp; SPACE · Jump<br>SHIFT · Sprint &nbsp; Hold RMB + Drag · Camera<br>Click / F · Punch or slash &nbsp; E · Dealer</div>
  <div id="toast"></div><div id="cross">+</div><div id="interact">E · TALK TO WEAPONS DEALER</div>
 </div>
-<div id="shop"><div class="card panel"><h2>⚔ WEAPONS DEALER</h2><p>A proper blade for a rising pirate. The katana deals heavier damage than your fists.</p><p><b>KATANA — 200 BELI</b><br><small>Click purchase to equip it permanently for this session.</small></p><button id="buyKatana">PURCHASE KATANA</button><br><button class="close" id="closeShop">CLOSE</button></div></div>
+<div id="shop"><div class="card panel"><h2>⚔ WEAPONS DEALER</h2><p>A proper blade for a rising pirate. The glowing katana deals heavy damage and cuts through foes.</p><p><b>GLOWING KATANA — 200 BELI</b><br><small>Click purchase to equip it permanently for this session.</small></p><button id="buyKatana">PURCHASE KATANA</button><br><button class="close" id="closeShop">CLOSE</button></div></div>
 </div>
-<div id="overlay"><div class="card panel"><h1>SKYBOUND LEGENDS</h1><p>An original open-world pirate adventure. Explore the island, battle bandits, master your elemental fruit powers, and grow stronger.</p><p><b>WASD</b> move · <b>SPACE</b> jump · <b>CLICK / F</b> punch or katana slash · <b>E</b> weapons dealer · <b>Z X C</b> fruit abilities</p><button id="start">ENTER THE ISLAND</button></div></div>
+<div id="overlay"><div class="card panel"><h1>SKYBOUND LEGENDS</h1><p>An original open-world pirate adventure. Explore the island, battle bandits, master your elemental fruit powers, and grow stronger.</p><p><b>WASD</b> move · <b>SPACE</b> jump · <b>HOLD RMB + DRAG</b> look around · <b>CLICK / F</b> attack · <b>E</b> dealer</p><button id="start">ENTER THE ISLAND</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x87c9ed);scene.fog=new THREE.Fog(0x87c9ed,55,145);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87c9ed);scene.fog=new THREE.FogExp2(0x87c9ed,0.007);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdff6ff,0x42634b,2));
-const sun=new THREE.DirectionalLight(0xfff1d2,2.6);sun.position.set(-25,45,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
-const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const grass=mat(0x3e9b46),sand=mat(0xd9c17e),wood=mat(0x754728),leaf=mat(0x277d48),leaf2=mat(0x3b9c55),stone=mat(0x777e87),blue=mat(0x24528c),gold=mat(0xffc94f),skin=mat(0xe9b88f),enemyMat=mat(0x9b3f35),dark=mat(0x263244),leather=mat(0x56351f),red=mat(0x9f2932),steel=mat(0xb8c5d4,.28,.8),roofRed=mat(0x9d4c37),wallCream=mat(0xf2e3c6);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;document.body.appendChild(renderer.domElement);
+
+// Enhanced Lighting
+scene.add(new THREE.HemisphereLight(0xffffff,0x4a6b52,2.2));
+const sun=new THREE.DirectionalLight(0xfff5e1,3.0);sun.position.set(-35,55,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
+
+const mat=(c,r=.7,m=0.1,em=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:em});
+const grass=mat(0x3e9b46,0.8),sand=mat(0xdcbf78,0.7),wood=mat(0x754728,0.6),leaf=mat(0x277d48,0.6),leaf2=mat(0x3b9c55,0.6),stone=mat(0x777e87,0.5),blue=mat(0x24528c,0.4,0.2),gold=mat(0xffc94f,0.3,0.6),skin=mat(0xe9b88f,0.8),enemyMat=mat(0x9b3f35,0.7),dark=mat(0x263244,0.6),leather=mat(0x56351f,0.7),red=mat(0x9f2932,0.6),roofRed=mat(0x9d4c37,0.7),wallCream=mat(0xf2e3c6,0.8);
+const glowingSteel=new THREE.MeshStandardMaterial({color:0xdff6ff,roughness:0.1,metalness:0.9,emissive:0x32baff,emissiveIntensity:0.6});
+
 function box(p,x,y,z,w,h,d,m){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
 function ball(p,x,y,z,r,m){let o=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
 function cyl(p,x,y,z,rt,rb,h,m,n=10){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
 
-// --- STARTER ISLAND LANDMASS (Blox Fruits style layout) ---
+// Island landmass
 const island=new THREE.Group();scene.add(island);
-cyl(island,0,-2.0,0,28,31,4,grass,48); // Main land body
-cyl(island,0,-4.1,0,22,25,2.5,sand,40); // Sand base
+cyl(island,0,-2.0,0,28,31,4,grass,48);
+cyl(island,0,-4.1,0,22,25,2.5,sand,40);
 const beach=new THREE.Mesh(new THREE.TorusGeometry(25.5,.9,8,64),sand);beach.rotation.x=Math.PI/2;beach.position.y=-.25;island.add(beach);
 
-// Terrain rocks & cliff outcrops
 for(let i=0;i<18;i++){let a=i*Math.PI*2/18,r=23+Math.sin(i*3)*1.5;ball(island,Math.cos(a)*r,-1.2,Math.sin(a)*r,2.2,stone)}
 
-// Iconic double-split starter paths
-const pathMat=mat(0xc9ae70);
-box(island,0,.02,6,5.2,.08,18,pathMat); // Main dock path
-box(island,-3.5,.02,-3,4.2,.08,12,pathMat); // Left fork path
-box(island,3.5,.02,-3,4.2,.08,12,pathMat); // Right fork path
-box(island,0,.02,-9,9.5,.08,5,pathMat); // Upper town square connector
+const pathMat=mat(0xc9ae70,0.9);
+box(island,0,.02,6,5.2,.08,18,pathMat);
+box(island,-3.5,.02,-3,4.2,.08,12,pathMat);
+box(island,3.5,.02,-3,4.2,.08,12,pathMat);
+box(island,0,.02,-9,9.5,.08,5,pathMat);
 
-// Village Houses (Cream walls with red angled roofs)
 function villageHouse(x,z,rot=0){
   let g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;island.add(g);
   box(g,0,1.1,0,4.2,2.2,3.8,wallCream);
   let roof=new THREE.Mesh(new THREE.ConeGeometry(3.4,2.1,4),roofRed);roof.position.y=3.1;roof.rotation.y=Math.PI/4;g.add(roof);
-  box(g,0,.8,1.92,.9,1.6,.12,dark); // door
-  box(g,-1.2,1.4,1.94,.8,.65,.1,mat(0x8ad7ed)); // windows
-  box(g,1.2,1.4,1.94,.8,.65,.1,mat(0x8ad7ed));
+  box(g,0,.8,1.92,.9,1.6,.12,dark);
+  box(g,-1.2,1.4,1.94,.8,.65,.1,mat(0x8ad7ed,0.2,0.5,0x226688));
+  box(g,1.2,1.4,1.94,.8,.65,.1,mat(0x8ad7ed,0.2,0.5,0x226688));
 }
 villageHouse(-9,-8,0.4);villageHouse(9,-10,-0.3);villageHouse(-11,6,-0.5);villageHouse(10,5,0.6);villageHouse(0,-15,0);
 
-// Windmills on the hills (Blox Fruits signature landmark)
 function windmill(x,z){
   let g=new THREE.Group();g.position.set(x,0,z);island.add(g);
   cyl(g,0,1.8,0,1.2,1.6,3.6,wallCream,8);
   let roof=new THREE.Mesh(new THREE.ConeGeometry(1.4,1.4,8),roofRed);roof.position.y=4.1;g.add(roof);
   let blades=new THREE.Group();blades.position.set(0,3.4,.95);g.add(blades);
   box(blades,0,0,-.1,.3,.3,.3,dark);
-  for(let i=0;i<4;i++){
-    let arm=new THREE.Mesh(new THREE.BoxGeometry(.2,2.2,.08),wood);arm.position.set(0,0,0);arm.rotation.z=i*Math.PI/2;blades.add(arm);
-  }
+  for(let i=0;i<4;i++){let arm=new THREE.Mesh(new THREE.BoxGeometry(.2,2.2,.08),wood);arm.rotation.z=i*Math.PI/2;blades.add(arm)}
 }
 windmill(-13,-2); windmill(13,-3);
 
-// Trees scattered around hills
 function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);island.add(g);cyl(g,0,1*s,0,.25*s,.34*s,2*s,wood,8);for(let j=0;j<3;j++){let crown=new THREE.Mesh(new THREE.ConeGeometry(1.5*s,2.3*s,7),j%2?leaf:leaf2);crown.position.y=(2.2+j*.85)*s;crown.castShadow=true;g.add(crown)}}
 for(let i=0;i<24;i++){let a=i*2.6,r=15+(i%5)*2;tree(Math.cos(a)*r,Math.sin(a)*r,.8+(i%3)*.15)}
 
-// Wooden Docks extending into water
-const water=new THREE.Mesh(new THREE.CircleGeometry(160,64),new THREE.MeshStandardMaterial({color:0x2b9fc9,roughness:.25,metalness:.15,transparent:true,opacity:.88}));water.rotation.x=-Math.PI/2;water.position.y=-3.7;scene.add(water);
+const water=new THREE.Mesh(new THREE.CircleGeometry(160,64),new THREE.MeshStandardMaterial({color:0x2b9fc9,roughness:.2,metalness:.2,transparent:true,opacity:.85}));water.rotation.x=-Math.PI/2;water.position.y=-3.7;scene.add(water);
 for(let i=0;i<8;i++)box(scene,-3.8+i*1.1,-.15,24, .9,.5,6,wood);
-box(scene,0,-.15,26.5, 9,.5,2.2,wood); // T-pier platform
+box(scene,0,-.15,26.5, 9,.5,2.2,wood);
 
-// --- PLAYER AVATAR ---
+// Player avatar
 const player=new THREE.Group();scene.add(player);player.position.set(0,0,14);
 const torsoPivot=new THREE.Group();torsoPivot.position.set(0,1.28,0);player.add(torsoPivot);
 box(torsoPivot,0,0,0,.88,1.02,.48,blue);
@@ -130,14 +127,14 @@ box(head,.2,.39,.24,.13,.1,.035,gold);
 const arms=[];const forearms=[];
 for(let s of [-1,1]){
   const shoulder=new THREE.Group();shoulder.position.set(s*.53,.38,0);torsoPivot.add(shoulder);
-  const upper=box(shoulder,0,-.22,0,.28,.5,.3,blue);
+  box(shoulder,0,-.22,0,.28,.5,.3,blue);
   const elbow=new THREE.Group();elbow.position.set(0,-.43,0);shoulder.add(elbow);
   box(elbow,0,-.18,0,.24,.42,.27,leather);
   ball(elbow,0,-.42,.015,.15,skin);
-  const cuff=box(elbow,0,-.03,.02,.29,.12,.31,gold);
+  box(elbow,0,-.03,.02,.29,.12,.31,gold);
   arms.push(shoulder);forearms.push(elbow);
 }
-const legs=[],knees=[];
+const legs=[];
 for(let s of [-1,1]){
   const hip=new THREE.Group();hip.position.set(s*.24,.78,0);player.add(hip);
   box(hip,0,-.22,0,.34,.48,.38,dark);
@@ -145,18 +142,20 @@ for(let s of [-1,1]){
   box(knee,0,-.18,0,.31,.4,.35,blue);
   box(knee,0,-.39,.08,.38,.2,.5,wood);
   box(knee,0,-.28,.26,.34,.08,.04,gold);
-  legs.push(hip);knees.push(knee);
+  legs.push(hip);
 }
 const sheath=box(player,.49,.84,.08,.13,.82,.16,leather);sheath.rotation.x=-.35;sheath.rotation.z=-.35;
+
+// Cooler glowing sword
 const sword=new THREE.Group();forearms[1].add(sword);sword.position.set(0,-.48,.12);sword.rotation.x=-Math.PI/2;
 cyl(sword,0,0,0,.055,.055,.22,leather,8);
-box(sword,0,.14,0,.32,.055,.07,gold);
-let blade=new THREE.Mesh(new THREE.BoxGeometry(.105,.95,.035),steel);blade.position.y=.64;sword.add(blade);
-let tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,4),steel);tip.position.y=1.2;tip.rotation.z=Math.PI;sword.add(tip);
+box(sword,0,.14,0,.34,.06,.08,gold);
+let blade=new THREE.Mesh(new THREE.BoxGeometry(.11,1.0,.038),glowingSteel);blade.position.y=.66;sword.add(blade);
+let tip=new THREE.Mesh(new THREE.ConeGeometry(.08,.22,4),glowingSteel);tip.position.y=1.24;tip.rotation.z=Math.PI;sword.add(tip);
 let hasKatana=false,shopOpen=false,punchTime=0,punching=false;
 sword.visible=false;
 
-// --- ENEMIES ---
+// Enemies
 const enemies=[];
 function spawnEnemy(x,z){
   let g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
@@ -182,12 +181,13 @@ function spawnEnemy(x,z){
 }
 for(const [x,z] of [[-6,2],[6,3],[-12,-4],[12,-5],[-3,-8],[4,-10],[0,-2]])spawnEnemy(x,z);
 
-// Weapons dealer tucked in village
-const dealerHut=new THREE.Group();dealerHut.position.set(12,0,-12);scene.add(dealerHut);
+// Weapons dealer tucked securely behind a building at the back of the village
+const dealerHut=new THREE.Group();dealerHut.position.set(-14,0,-14);scene.add(dealerHut);
 box(dealerHut,0,1.05,0,4.8,2.1,3.8,wallCream);
-const dealerRoof=new THREE.Mesh(new THREE.ConeGeometry(3.8,1.7,4),roofRed);dealerRoof.position.set(0,2.95,0);dealerRoof.rotation.y=Math.PI/4;dealerHut.add(dealerRoof);
+let dealerRoof=new THREE.Mesh(new THREE.ConeGeometry(3.8,1.7,4),roofRed);dealerRoof.position.set(0,2.95,0);dealerRoof.rotation.y=Math.PI/4;dealerHut.add(dealerRoof);
 box(dealerHut,0,1.05,1.94,1.05,1.9,.12,dark);
-const dealer=new THREE.Group();scene.add(dealer);dealer.position.set(12,0,-15.4);
+
+const dealer=new THREE.Group();scene.add(dealer);dealer.position.set(-14,0,-17.8);
 box(dealer,0,1.02,0,.82,1.08,.48,mat(0x263b56));
 box(dealer,0,1.08,.27,.9,.45,.08,leather);box(dealer,0,.7,.3,.9,.13,.08,gold);
 ball(dealer,0,1.8,0,.35,skin);
@@ -195,44 +195,56 @@ ball(dealer,-.13,1.82,.3,.045,dark);ball(dealer,.13,1.82,.3,.045,dark);
 let dbrim=new THREE.Mesh(new THREE.CylinderGeometry(.58,.64,.1,10),leather);dbrim.position.y=2.12;dealer.add(dbrim);
 let dcrown=new THREE.Mesh(new THREE.CylinderGeometry(.24,.36,.36,8),leather);dcrown.position.y=2.34;dealer.add(dcrown);
 
-const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const ctx=signCanvas.getContext('2d');
-ctx.fillStyle='#172b43';ctx.fillRect(4,4,504,120);ctx.strokeStyle='#ffd36b';ctx.lineWidth=8;ctx.strokeRect(4,4,504,120);
-ctx.fillStyle='#ffe28a';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText('WEAPONS',256,79);
-const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(signCanvas),transparent:true}));sign.position.set(0,2.65,1.98);sign.scale.set(2.2,.55,1);dealerHut.add(sign);
+// Dealer Name Tag (Visible only in short proximity)
+const nameCanvas=document.createElement('canvas');nameCanvas.width=512;nameCanvas.height=128;let nctx=nameCanvas.getContext('2d');
+nctx.fillStyle='#132744cc';nctx.fillRect(4,4,504,120);nctx.strokeStyle='#ffd36b';nctx.lineWidth=6;nctx.strokeRect(4,4,504,120);
+nctx.fillStyle='#ffe28a';nctx.font='bold 34px Arial';nctx.textAlign='center';nctx.fillText('⚔ WEAPONS DEALER',256,76);
+const dealerNameSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(nameCanvas),transparent:true,opacity:0}));dealerNameSprite.position.set(0,2.6,0);dealerNameSprite.scale.set(2.2,.55,1);dealer.add(dealerNameSprite);
 
-// --- EFFECTS & GAMEPLAY ---
+// Effects & Gameplay state
 const effects=[];function burst(pos,color=0xff6a22,r=2){let m=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.7,wireframe:true}));m.position.copy(pos);scene.add(m);effects.push({m,t:0,d:.38,r})}
 let level=1,xp=0,beli=0,hp=100,maxHp=100,questKills=0,attackCd=0,abilityCd=[0,0,0],vy=0,grounded=true,wonQuest=false;
 function hud(){$('level').textContent=`LEVEL ${level} · ${beli} BELI`;$('hp').style.width=(hp/maxHp*100)+'%';$('xp').style.width=(xp/100*100)+'%';$('progress').textContent=`Bandits defeated: ${questKills} / 5`}
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1400)}
-function openShop(){if(!started)return;shopOpen=true;$('shop').style.display='grid';if(locked)document.exitPointerLock?.();$('buyKatana').textContent=hasKatana?'KATANA EQUIPPED':`BUY KATANA · 200 BELI`;$('buyKatana').disabled=hasKatana}
-$('closeShop').onclick=()=>{shopOpen=false;$('shop').style.display='none';if(started)renderer.domElement.requestPointerLock?.()};
+function openShop(){if(!started)return;shopOpen=true;$('shop').style.display='grid';$('buyKatana').textContent=hasKatana?'KATANA EQUIPPED':`BUY KATANA · 200 BELI`;$('buyKatana').disabled=hasKatana}
+$('closeShop').onclick=()=>{shopOpen=false;$('shop').style.display='none'};
 $('buyKatana').onclick=()=>{if(hasKatana)return;if(beli<200){toast('You need 200 BELI!');return}beli-=200;hasKatana=true;sword.visible=true;sheath.visible=false;$('buyKatana').textContent='KATANA EQUIPPED';$('buyKatana').disabled=true;hud();toast('KATANA PURCHASED!')};
 
-const keys={};let started=false,yaw=0,pitch=.2,locked=false;
-$('start').onclick=()=>{$('overlay').style.display='none';started=true;renderer.domElement.requestPointerLock?.()};
-renderer.domElement.addEventListener('click',()=>{if(started&&!locked)renderer.domElement.requestPointerLock?.()});
-document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
-document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0025;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0015,-.2,.65)}});
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();if(e.code==='KeyZ')ability(0);if(e.code==='KeyX')ability(1);if(e.code==='KeyC')ability(2);if(e.code==='KeyF')melee();if(e.code==='KeyE'&&started&&player.position.distanceTo(dealer.position)<4.2)openShop()});
+const keys={};let started=false,yaw=0,pitch=.2,isRightMouseDown=false,lastMouseX=0,lastMouseY=0;
+$('start').onclick=()=>{$('overlay').style.display='none';started=true};
+
+// RMB free camera look
+window.addEventListener('mousedown',e=>{
+  if(e.button===2){isRightMouseDown=true;lastMouseX=e.clientX;lastMouseY=e.clientY;e.preventDefault()}
+  else if(e.button===0&&started&&!shopOpen)melee();
+});
+window.addEventListener('mouseup',e=>{if(e.button===2)isRightMouseDown=false});
+window.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('mousemove',e=>{
+  if(isRightMouseDown&&started){
+    let dx=e.clientX-lastMouseX, dy=e.clientY-lastMouseY;
+    yaw-=dx*.005;
+    pitch=THREE.MathUtils.clamp(pitch+dy*.004,-.2,.65);
+    lastMouseX=e.clientX;lastMouseY=e.clientY;
+  }
+});
+
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();if(e.code==='KeyZ')ability(0);if(e.code==='KeyX')ability(1);if(e.code==='KeyC')ability(2);if(e.code==='KeyF')melee();if(e.code==='KeyE'&&started&&player.position.distanceTo(dealer.position)<4.5)openShop()});
 window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{for(let k in keys)keys[k]=false});
+
+$('interact').onclick=()=>openShop();
 
 function damageEnemy(e,damage){if(!e.alive)return;e.hp-=damage;e.bar.scale.x=Math.max(0,e.hp/e.max);if(e.hp<=0){e.alive=false;e.g.visible=false;e.respawn=9;beli+=25;xp+=35;questKills++;if(xp>=100){xp-=100;level++;maxHp+=10;hp=maxHp;toast('LEVEL UP!')}if(questKills>=5&&!wonQuest){wonQuest=true;beli+=150;xp+=100;toast('BOUNTY COMPLETE! +150 BELI')}hud()}}
 
-// --- JUICY COMBAT & ANIMATIONS ---
 function melee(){
   if(!started||shopOpen||attackCd>0)return;
-  attackCd=hasKatana?.55:.38;
-  punchTime=0;
-  punching=true;
+  attackCd=hasKatana?.52:.38;punchTime=0;punching=true;
   let target=null,dist=hasKatana?5.2:4.0;
   for(let e of enemies)if(e.alive){let d=player.position.distanceTo(e.g.position);if(d<dist){dist=d;target=e}}
   if(target){
     damageEnemy(target,hasKatana?45:20);
-    burst(target.g.position.clone().add(new THREE.Vector3(0,1,0)),hasKatana?0xdff6ff:0xffd16a,1.6);
-  }else{
-    toast(hasKatana?'SWISH!':'POW!');
-  }
+    burst(target.g.position.clone().add(new THREE.Vector3(0,1,0)),hasKatana?0x32c8ff:0xffd16a,1.6);
+  }else toast(hasKatana?'SWISH!':'POW!');
 }
 
 function ability(i){
@@ -240,7 +252,7 @@ function ability(i){
   const cd=[2.5,6,8];abilityCd[i]=cd[i];
   const forward=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
   if(i===0){
-    let hit=0;for(let e of enemies)if(e.alive&&e.g.position.distanceTo(player.position)<55){damageEnemy(e,35);hit++}
+    let hit=0;for(let e of enemies)if(e.alive&&e.g.position.distanceTo(player.position)<5){damageEnemy(e,35);hit++}
     burst(player.position.clone().add(forward.clone().multiplyScalar(2)).add(new THREE.Vector3(0,1,0)),0xff7b27,2.8);
     toast('EMBER FIST!');
   }
@@ -257,7 +269,6 @@ function ability(i){
   }
 }
 
-renderer.domElement.addEventListener('mousedown',e=>{if(e.button===0&&started)melee()});
 const clock=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);
@@ -275,21 +286,19 @@ function animate(){
       let step=Math.sin(t*13);
       legs[0].rotation.x=step*.55;legs[1].rotation.x=-step*.55;
       arms[0].rotation.x=-step*.4;arms[1].rotation.x=step*.4;
-      torsoPivot.rotation.z=Math.sin(t*13)*.05; // stylish lean
+      torsoPivot.rotation.z=Math.sin(t*13)*.05;
     }else{
       torsoPivot.rotation.z=THREE.MathUtils.lerp(torsoPivot.rotation.z,0,dt*10);
       for(let l of [...legs,...arms])l.rotation.x=THREE.MathUtils.lerp(l.rotation.x,0,dt*10);
     }
 
-    // --- ENHANCED PUNCH & SWORD SLASH ANIMATION ---
     if(punching){
-      punchTime+=dt;let q=punchTime/(hasKatana?.55:.38);
+      punchTime+=dt;let q=punchTime/(hasKatana?.52:.38);
       if(q>=1){
         punching=false;
-        arms[1].rotation.x=0;arms[1].rotation.y=0;arms[1].rotation.z=0;
+        arms[1].rotation.set(0,0,0);
         torsoPivot.rotation.y=0;
       }else{
-        // Dynamic wind-up and fast snap-forward swing arc
         let swing=Math.sin(q*Math.PI*1.2);
         arms[1].rotation.x=-1.5*swing;
         arms[1].rotation.y=0.6*swing;
@@ -321,8 +330,11 @@ function animate(){
     for(let ef of effects){ef.t+=dt;let q=ef.t/ef.d;ef.m.scale.setScalar(.2+q*ef.r);ef.m.material.opacity=.7*(1-q)}
     for(let i=effects.length-1;i>=0;i--)if(effects[i].t>=effects[i].d){scene.remove(effects[i].m);effects.splice(i,1)}
 
-    const nearDealer=player.position.distanceTo(dealer.position)<4.2;
-    $('interact').style.display=nearDealer&&!shopOpen?'block':'none';
+    // Proximity check for dealer name tag and interact prompt
+    let dealerDist=player.position.distanceTo(dealer.position);
+    dealerNameSprite.material.opacity=dealerDist<6?THREE.MathUtils.clamp((6-dealerDist)/2,0,1):0;
+    $('interact').style.display=dealerDist<4.5&&!shopOpen?'block':'none';
+
     const desired=player.position.clone().add(new THREE.Vector3(Math.sin(yaw)*11,7+pitch*3,Math.cos(yaw)*11));
     camera.position.lerp(desired,1-Math.exp(-6*dt));
     camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
@@ -330,5 +342,5 @@ function animate(){
   renderer.render(scene,camera);
 }
 hud();animate();
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
 </script></body></html>
