@@ -15,6 +15,7 @@
 #quest b{color:#ffe28a;font-size:14px}
 #bottom{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:end}
 .skill{width:66px;text-align:center;font-size:10px;color:#d8edff}.key{height:47px;border-radius:10px;border:2px solid #8edbff;background:linear-gradient(145deg,#274b77,#142644);display:grid;place-items:center;font-size:20px;font-weight:1000;margin-bottom:4px;box-shadow:0 4px 0 #08142a}
+.key.cooling{border-color:#8296ad;filter:saturate(.5)}.key.cooling:after{content:attr(data-cd);position:absolute;inset:0;display:grid;place-items:center;background:#07162dcc;font-size:14px;color:white}
 #help{position:absolute;bottom:15px;left:14px;font-size:11px;line-height:1.6}
 #toast{position:absolute;top:115px;left:50%;transform:translateX(-50%);font-weight:900;font-size:17px;color:#ffe58b;opacity:0;transition:opacity .2s}
 #toast.show{opacity:1}
@@ -27,13 +28,15 @@
 #shop{position:fixed;inset:0;display:none;place-items:center;background:#061426aa;z-index:5;pointer-events:auto}
 #shop .card{width:min(390px,calc(100% - 28px));text-align:center;padding:24px}
 #shop h2{margin:0;color:#ffe18a}#shop p{margin:10px 0 18px}#shop .close{margin-top:10px;background:#304765;color:white}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:#08172bb8;z-index:4;pointer-events:auto}
+#overlay .card{width:min(480px,calc(100% - 28px));text-align:center;padding:28px}
 h1{margin:0;color:#ffe18a;font-size:34px;letter-spacing:2px}p{color:#d4e8ff;line-height:1.55;font-size:14px}
 button{border:0;border-radius:10px;padding:13px 23px;background:linear-gradient(135deg,#ffe38b,#ff9c56);font-weight:1000;color:#37210e;cursor:pointer;font-size:14px}
 @media(max-width:650px){#quest{top:155px;right:10px;width:185px}#top{width:210px;top:10px;left:10px}#bottom{gap:4px}.skill{width:55px}#help{font-size:9px}}
 </style></head><body>
 <div id="hud">
  <div id="top" class="panel"><div id="name">SKYBOUND LEGENDS</div><div id="level">LEVEL 1 · 0 BELI</div><small>HEALTH</small><div class="bar"><div id="hp" class="fill"></div></div><small>EXPERIENCE</small><div class="bar"><div id="xp" class="fill"></div></div></div>
- <div id="quest" class="panel"><b>QUEST BOARD</b><br>Talk to a Quest Giver!<br><span id="progress">Status: Ready for quest</span><br><small>Reward: Beli & XP</small></div>
+ <div id="quest" class="panel"><b>QUEST BOARD</b><br>Talk to the Quest Giver near spawn!<br><span id="progress">Status: Not started</span><br><small>Reward: 150 Beli · 300 XP</small></div>
  <div id="fruit" class="panel">COMBAT: <b>KATANA / FISTS</b><br>Dash: Q Key</div>
  <div id="bottom">
   <div class="skill"><div class="key">Q</div>DASH</div><div class="skill"><div class="key">F</div>ATTACK</div>
@@ -44,15 +47,16 @@ button{border:0;border-radius:10px;padding:13px 23px;background:linear-gradient(
 <div id="questModal"><div class="card panel"><h2>📜 BOUNTY BOARD</h2><p id="questModalText">Do you want the quest?</p><button id="acceptQuestBtn">ACCEPT QUEST</button><br><button class="close" id="closeQuestModal" style="margin-top:10px;background:#304765;color:white">DECLINE</button></div></div>
 <div id="shop"><div class="card panel"><h2>⚔ WEAPONS DEALER</h2><p>A proper blade for a rising pirate. The glowing katana deals heavy damage and cuts through foes.</p><p><b>GLOWING KATANA — 200 BELI</b><br><small>Click purchase to equip it permanently for this session.</small></p><button id="buyKatana">PURCHASE KATANA</button><br><button class="close" id="closeShop">CLOSE</button></div></div>
 </div>
+<div id="overlay"><div class="card panel"><h1>SKYBOUND LEGENDS</h1><p>An original open-world pirate adventure. Talk to the Quest Givers, master your blade, and grow stronger.</p><p><b>WASD</b> move · <b>SPACE</b> jump · <b>HOLD RMB + DRAG</b> look around · <b>CLICK / F</b> attack · <b>Q</b> dash</p><button id="start">ENTER THE ISLAND</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x87c9ed);scene.fog=new THREE.FogExp2(0x87c9ed,0.007);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x78bfe5);scene.fog=new THREE.FogExp2(0x78bfe5,0.0062);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xffffff,0x4a6b52,2.2));
-const sun=new THREE.DirectionalLight(0xfff5e1,3.0);sun.position.set(-35,55,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff5e1,3.0);sun.position.set(-35,55,35);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
 
 const mat=(c,r=.7,m=0.1,em=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:em});
 const grass=mat(0x3e9b46,0.8),sand=mat(0xdcbf78,0.7),wood=mat(0x754728,0.6),leaf=mat(0x277d48,0.6),leaf2=mat(0x3b9c55,0.6),stone=mat(0x777e87,0.5),blue=mat(0x24528c,0.4,0.2),gold=mat(0xffc94f,0.3,0.6),skin=mat(0xe9b88f,0.8),enemyMat=mat(0x9b3f35,0.7),dark=mat(0x263244,0.6),leather=mat(0x56351f,0.7),red=mat(0x9f2932,0.6),roofRed=mat(0x9d4c37,0.7),wallCream=mat(0xf2e3c6,0.8),trimDark=mat(0x3a2213,0.6);
@@ -109,6 +113,13 @@ windmill(-13,-2); windmill(13,-3);
 
 function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);island.add(g);cyl(g,0,1*s,0,.25*s,.34*s,2*s,wood,8);for(let j=0;j<3;j++){let crown=new THREE.Mesh(new THREE.ConeGeometry(1.5*s,2.3*s,7),j%2?leaf:leaf2);crown.position.y=(2.2+j*.85)*s;crown.castShadow=true;g.add(crown)}}
 for(let i=0;i<24;i++){let a=i*2.6,r=15+(i%5)*2;tree(Math.cos(a)*r,Math.sin(a)*r,.8+(i%3)*.15)}
+// Island detail pass: grass tufts, scattered stones and warm lanterns
+const detailGreen=mat(0x72b85b,.9),pebbleMat=mat(0x9b9b8a,.95),lanternGlow=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffa52d,emissiveIntensity:1.6});
+for(let i=0;i<64;i++){const a=i*2.399,r=5+(i%13)*1.18,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<3.2&&z>0&&z<17)continue;const tuft=new THREE.Group();tuft.position.set(x,.08,z);island.add(tuft);for(let j=0;j<3;j++){let blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.32+(j%2)*.12,5),detailGreen);blade.position.set((j-1)*.09,.15,0);blade.rotation.z=(j-1)*.35;tuft.add(blade)}}
+for(let i=0;i<28;i++){const a=i*2.17,r=7+(i%8)*1.65;const peb=new THREE.Mesh(new THREE.DodecahedronGeometry(.12+(i%3)*.06,0),pebbleMat);peb.position.set(Math.cos(a)*r,.06,Math.sin(a)*r);peb.rotation.set(i*.7,i*.4,i*.3);island.add(peb)}
+function addLantern(x,z){const g=new THREE.Group();g.position.set(x,0,z);island.add(g);cyl(g,0,1.2,0,.07,.09,2.4,wood,8);box(g,0,2.15,0,.48,.48,.48,dark);ball(g,0,2.15,.03,.16,lanternGlow);const light=new THREE.PointLight(0xffc36b,1.0,7);light.position.set(0,2.15,.2);g.add(light)}
+addLantern(-4,7);addLantern(4,7);addLantern(-7,-5);addLantern(7,-6);
+
 
 const water=new THREE.Mesh(new THREE.CircleGeometry(160,64),new THREE.MeshStandardMaterial({color:0x2b9fc9,roughness:.2,metalness:.2,transparent:true,opacity:.85}));water.rotation.x=-Math.PI/2;water.position.y=-3.7;scene.add(water);
 for(let i=0;i<8;i++)box(scene,-3.8+i*1.1,-.15,24, .9,.5,6,wood);
@@ -192,13 +203,13 @@ function spawnEnemy(x,z,isBoss=false){
     box(g,s*.23,.12,.24,.35,.1,.08,wood);
   }
   let bar=box(g,0,2.55,0,1.1,.09,.08,mat(0x3c1c25));
-  let maxHp=isBoss?180:50;
-  enemies.push({g,hp:maxHp,max:maxHp,bar,alive:true,respawn:0,attack:0,isBoss,home:new THREE.Vector3(x,0,z)});
+  let maxHp=(isBoss?260:68)*(1+Math.max(0,level-1)*.12);
+  enemies.push({g,hp:maxHp,max:maxHp,bar,alive:true,respawn:0,attack:0,isBoss,home:new THREE.Vector3(x,0,z),knock:new THREE.Vector3()});
 }
 for(const [x,z] of [[-6,2],[6,3],[-12,-4],[12,-5],[-3,-8],[4,-10]])spawnEnemy(x,z);
 spawnEnemy(0, -42, true);
 
-// Quest Giver 1
+// --- QUEST GIVER 1 (Spawn / Docks - Regular Bandits Quest) ---
 const questGiver1=new THREE.Group();scene.add(questGiver1);questGiver1.position.set(3,0,12);
 box(questGiver1,0,1.02,0,.82,1.08,.48,mat(0x2d5a3c));
 box(questGiver1,0,1.08,.27,.9,.45,.08,leather);box(questGiver1,0,.7,.3,.9,.13,.08,gold);
@@ -212,7 +223,7 @@ qnctx1.fillStyle='#132744cc';qnctx1.fillRect(4,4,504,120);qnctx1.strokeStyle='#3
 qnctx1.fillStyle='#32c8ff';qnctx1.font='bold 34px Arial';qnctx1.textAlign='center';qnctx1.fillText('📜 QUEST GIVER',256,76);
 const questGiverSprite1=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(qNameCanvas1),transparent:true}));questGiverSprite1.position.set(0,2.6,0);questGiverSprite1.scale.set(2.2,.55,1);questGiver1.add(questGiverSprite1);
 
-// Quest Giver 2
+// --- QUEST GIVER 2 (Small Boss Island - Bandit Captain Quest) ---
 const questGiver2=new THREE.Group();scene.add(questGiver2);questGiver2.position.set(3,0,-42);
 box(questGiver2,0,1.02,0,.82,1.08,.48,mat(0x5a2d2d));
 box(questGiver2,0,1.08,.27,.9,.45,.08,leather);box(questGiver2,0,.7,.3,.9,.13,.08,gold);
@@ -248,7 +259,7 @@ const dealerNameSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.
 
 // Effects & Gameplay state
 const effects=[];function burst(pos,color=0xff6a22,r=2){let m=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.7,wireframe:true}));m.position.copy(pos);scene.add(m);effects.push({m,t:0,d:.38,r})}
-let level=1,xp=0,beli=0,hp=100,maxHp=100,activeQuest=null,questKills=0,dashCd=0,attackCd=0,vy=0,grounded=true;
+let level=1,xp=0,beli=0,hp=100,maxHp=100,activeQuest=null,questKills=0,dashCd=0,attackCd=0,vy=0,grounded=true;let dashTime=0,dashVector=new THREE.Vector3(),dashTrailTimer=0;const dashGhosts=[];
 
 function hud(){
   $('level').textContent=`LEVEL ${level} · ${beli} BELI`;
@@ -265,13 +276,14 @@ function hud(){
   }
 }
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1400)}
-function openShop(){shopOpen=true;$('shop').style.display='grid';$('buyKatana').textContent=hasKatana?'KATANA EQUIPPED':`BUY KATANA · 200 BELI`;$('buyKatana').disabled=hasKatana}
+function openShop(){if(!started)return;shopOpen=true;$('shop').style.display='grid';$('buyKatana').textContent=hasKatana?'KATANA EQUIPPED':`BUY KATANA · 200 BELI`;$('buyKatana').disabled=hasKatana}
 $('closeShop').onclick=()=>{shopOpen=false;$('shop').style.display='none'};
 $('buyKatana').onclick=()=>{if(hasKatana)return;if(beli<200){toast('You need 200 BELI!');return}beli-=200;hasKatana=true;sword.visible=true;sheath.visible=false;$('buyKatana').textContent='KATANA EQUIPPED';$('buyKatana').disabled=true;hud();toast('KATANA PURCHASED!')};
 
 // Quest Modal UI Controls
 let pendingQuest=null;
 function openQuestModal(type){
+  if(!started)return;
   pendingQuest=type;
   if(type==='bandits'){
     $('questModalText').textContent='Do you want the quest to kill 5 Island Bandits?';
@@ -290,16 +302,17 @@ $('acceptQuestBtn').onclick=()=>{
   pendingQuest=null;
 };
 
-const keys={};let yaw=0,pitch=.2,isRightMouseDown=false,lastMouseX=0,lastMouseY=0;
+const keys={};let started=false,yaw=0,pitch=.2,isRightMouseDown=false,lastMouseX=0,lastMouseY=0;
+$('start').onclick=()=>{$('overlay').style.display='none';started=true};
 
 window.addEventListener('mousedown',e=>{
   if(e.button===2){isRightMouseDown=true;lastMouseX=e.clientX;lastMouseY=e.clientY;e.preventDefault()}
-  else if(e.button===0&&!shopOpen)melee();
+  else if(e.button===0&&started&&!shopOpen)melee();
 });
 window.addEventListener('mouseup',e=>{if(e.button===2)isRightMouseDown=false});
 window.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('mousemove',e=>{
-  if(isRightMouseDown){
+  if(isRightMouseDown&&started){
     let dx=e.clientX-lastMouseX, dy=e.clientY-lastMouseY;
     yaw-=dx*.005;
     pitch=THREE.MathUtils.clamp(pitch+dy*.004,-.2,.65);
@@ -312,7 +325,7 @@ window.addEventListener('keydown',e=>{
   if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();
   if(e.code==='KeyQ')dash();
   if(e.code==='KeyF')melee();
-  if(e.code==='KeyE'){
+  if(e.code==='KeyE'&&started){
     if(player.position.distanceTo(dealer.position)<4.5)openShop();
     else if(player.position.distanceTo(questGiver1.position)<4.5 && activeQuest!=='bandits'){
       openQuestModal('bandits');
@@ -337,6 +350,7 @@ $('interact').onclick=()=>{
 function damageEnemy(e,damage){
   if(!e.alive)return;
   e.hp-=damage;
+  const away=e.g.position.clone().sub(player.position);away.y=0;if(away.lengthSq()>0)e.knock.add(away.normalize().multiplyScalar(e.isBoss?2.1:3.1));
   e.bar.scale.x=Math.max(0,e.hp/e.max);
   if(e.hp<=0){
     e.alive=false;e.g.visible=false;e.respawn=12;
@@ -350,7 +364,7 @@ function damageEnemy(e,damage){
         toast('BANDIT CAPTAIN DEFEATED! +300 BELI');
       }
     }else{
-      beli+=25;
+      beli+=30;
       if(activeQuest==='bandits'){
         questKills++;
         if(questKills>=5){
@@ -369,7 +383,7 @@ function damageEnemy(e,damage){
 }
 
 function melee(){
-  if(shopOpen||attackCd>0)return;
+  if(!started||shopOpen||attackCd>0)return;
   attackCd=hasKatana?.52:.38;punchTime=0;punching=true;
   let target=null,dist=hasKatana?5.2:4.0;
   for(let e of enemies)if(e.alive){let d=player.position.distanceTo(e.g.position);if(d<dist){dist=d;target=e}}
@@ -380,100 +394,103 @@ function melee(){
 }
 
 function dash(){
-  if(dashCd>0||shopOpen)return;
-  dashCd=2.0;
-  const forward=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
-  player.position.add(forward.multiplyScalar(10));
-  burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0x32c8ff,2.5);
-  toast('DASH!');
+   if(!started||dashCd>0||shopOpen||dashTime>0)return;
+   dashCd=2.6;dashTime=.22;dashTrailTimer=0;
+   dashVector.set(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
+   const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+   if(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD){dashVector.set(0,0,0);if(keys.KeyW)dashVector.add(f);if(keys.KeyS)dashVector.sub(f);if(keys.KeyD)dashVector.add(r);if(keys.KeyA)dashVector.sub(r);dashVector.normalize()}
+   burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0x45dfff,2.2);toast('FLASH STEP!');
 }
 
 const clock=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);
   let dt=Math.min(clock.getDelta(),.033),t=clock.elapsedTime;
-  dashCd=Math.max(0,dashCd-dt);
-  attackCd=Math.max(0,attackCd-dt);
-  const f=shopOpen?0:(keys.KeyW?1:0)-(keys.KeyS?1:0),s=shopOpen?0:(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  let move=forward.multiplyScalar(f).add(right.multiplyScalar(s));if(move.lengthSq()>1)move.normalize();
-  
-  if(move.lengthSq()>0){
-    let speed=keys.ShiftLeft?9.5:6.2;player.position.addScaledVector(move,speed*dt);
-    player.rotation.y=Math.atan2(move.x,move.z);
-    let step=Math.sin(t*13);
-    legs[0].rotation.x=step*.55;legs[1].rotation.x=-step*.55;
-    arms[0].rotation.x=-step*.4;arms[1].rotation.x=step*.4;
-    torsoPivot.rotation.z=Math.sin(t*13)*.05;
-  }else{
-    torsoPivot.rotation.z=THREE.MathUtils.lerp(torsoPivot.rotation.z,0,dt*10);
-    for(let l of [...legs,...arms])l.rotation.x=THREE.MathUtils.lerp(l.rotation.x,0,dt*10);
-  }
-
-  if(punching){
-    punchTime+=dt;let q=punchTime/(hasKatana?.52:.38);
-    if(q>=1){
-      punching=false;
-      arms[1].rotation.set(0,0,0);
-      torsoPivot.rotation.y=0;
+  if(started){
+    dashCd=Math.max(0,dashCd-dt);const dashKey=document.querySelector('#bottom .skill:first-child .key');if(dashKey){dashKey.classList.toggle('cooling',dashCd>0);dashKey.dataset.cd=dashCd>0?dashCd.toFixed(1)+'s':'';}
+    attackCd=Math.max(0,attackCd-dt);
+    const f=shopOpen?0:(keys.KeyW?1:0)-(keys.KeyS?1:0),s=shopOpen?0:(keys.KeyD?1:0)-(keys.KeyA?1:0);
+    const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    let move=forward.multiplyScalar(f).add(right.multiplyScalar(s));if(move.lengthSq()>1)move.normalize();
+    
+    if(move.lengthSq()>0&&dashTime<=0){
+      let speed=keys.ShiftLeft?9.5:6.2;player.position.addScaledVector(move,speed*dt);
+      player.rotation.y=Math.atan2(move.x,move.z);
+      let step=Math.sin(t*13);
+      legs[0].rotation.x=step*.55;legs[1].rotation.x=-step*.55;
+      arms[0].rotation.x=-step*.4;arms[1].rotation.x=step*.4;
+      torsoPivot.rotation.z=Math.sin(t*13)*.05;
     }else{
-      let swing=Math.sin(q*Math.PI*1.2);
-      arms[1].rotation.x=-1.5*swing;
-      arms[1].rotation.y=0.6*swing;
-      arms[1].rotation.z=(hasKatana?-1.1:-0.4)*swing;
-      torsoPivot.rotation.y=0.5*swing;
+      torsoPivot.rotation.z=THREE.MathUtils.lerp(torsoPivot.rotation.z,0,dt*10);
+      for(let l of [...legs,...arms])l.rotation.x=THREE.MathUtils.lerp(l.rotation.x,0,dt*10);
     }
-  }
 
-  if(keys.Space&&grounded&&!shopOpen){vy=8.5;grounded=false}
-  vy-=22*dt;player.position.y+=vy*dt;
-  if(player.position.y<=0){player.position.y=0;vy=0;grounded=true}
-  player.position.x=THREE.MathUtils.clamp(player.position.x,-23,32);
-  player.position.z=THREE.MathUtils.clamp(player.position.z,-58,22);
-
-  for(let e of enemies){
-    if(e.alive){
-      let d=e.g.position.distanceTo(player.position);
-      if(d<14){
-        let dir=player.position.clone().sub(e.g.position);dir.y=0;
-        let range=e.isBoss?2.8:2.2;
-        if(dir.length()>range){dir.normalize();e.g.position.addScaledVector(dir,dt*(e.isBoss?1.3:1.7));e.g.rotation.y=Math.atan2(dir.x,dir.z)}
-        e.attack-=dt;
-        if(d<(range+.4)&&e.attack<=0){e.attack=1.1;hp=Math.max(0,hp-(e.isBoss?18:8));hud();if(hp<=0){hp=maxHp;player.position.set(0,0,14);toast('You were knocked out!')}}
+    if(punching){
+      punchTime+=dt;let q=punchTime/(hasKatana?.52:.38);
+      if(q>=1){
+        punching=false;
+        arms[1].rotation.set(0,0,0);
+        torsoPivot.rotation.y=0;
+      }else{
+        let swing=Math.sin(q*Math.PI*1.2);
+        arms[1].rotation.x=-1.5*swing;
+        arms[1].rotation.y=0.6*swing;
+        arms[1].rotation.z=(hasKatana?-1.1:-0.4)*swing;
+        torsoPivot.rotation.y=0.5*swing;
       }
-    }else{
-      e.respawn-=dt;if(e.respawn<=0){e.alive=true;e.hp=e.max;e.g.visible=true;e.g.position.copy(e.home);e.bar.scale.x=1}
     }
+
+    if(dashTime>0){const step=Math.min(dt,dashTime);dashTime-=step;player.position.addScaledVector(dashVector,42*step);player.rotation.y=Math.atan2(dashVector.x,dashVector.z);dashTrailTimer-=dt;if(dashTrailTimer<=0){dashTrailTimer=.035;const ghost=new THREE.Group();const gm=new THREE.MeshBasicMaterial({color:0x62e7ff,transparent:true,opacity:.32});const body=new THREE.Mesh(new THREE.BoxGeometry(.9,1,.5),gm);body.position.y=1.25;ghost.add(body);const headG=new THREE.Mesh(new THREE.SphereGeometry(.34,8,6),gm);headG.position.y=2;ghost.add(headG);ghost.position.copy(player.position);ghost.rotation.y=player.rotation.y;scene.add(ghost);dashGhosts.push({g:ghost,life:.2,mat:gm});const spark=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),new THREE.MeshBasicMaterial({color:0xa5f5ff}));spark.position.copy(player.position).add(new THREE.Vector3((Math.random()-.5)*.9,.5+Math.random()*1.5,(Math.random()-.5)*.9));scene.add(spark);effects.push({m:spark,t:0,d:.3,r:2})}if(dashTime<=0)burst(player.position.clone().add(new THREE.Vector3(0,.8,0)),0x45dfff,1.5)}
+     if(keys.Space&&grounded&&!shopOpen){vy=8.5;grounded=false}
+    vy-=22*dt;player.position.y+=vy*dt;
+    if(player.position.y<=0){player.position.y=0;vy=0;grounded=true}
+    player.position.x=THREE.MathUtils.clamp(player.position.x,-23,32);
+    player.position.z=THREE.MathUtils.clamp(player.position.z,-58,22);
+
+    for(let e of enemies){
+      if(e.alive){
+        let d=e.g.position.distanceTo(player.position);
+        if(d<(e.isBoss?23:18)){
+          let dir=player.position.clone().sub(e.g.position);dir.y=0;
+          let range=e.isBoss?3.15:2.35;
+          if(dir.length()>range){dir.normalize();e.g.position.addScaledVector(dir,dt*(e.isBoss?2.0:2.15));e.g.rotation.y=Math.atan2(dir.x,dir.z)}
+          e.attack-=dt;
+          if(d<(range+.4)&&e.attack<=0){e.attack=e.isBoss?1.0:1.25;hp=Math.max(0,hp-(e.isBoss?24:12));hud();if(hp<=0){hp=maxHp;player.position.set(0,0,14);toast('You were knocked out!')}}
+        }
+      }else{
+        e.respawn-=dt;if(e.respawn<=0){e.alive=true;e.hp=e.max;e.g.visible=true;e.g.position.copy(e.home);e.bar.scale.x=1}
+      }
+    }
+
+    for(let ef of effects){ef.t+=dt;let q=ef.t/ef.d;ef.m.scale.setScalar(.2+q*ef.r);if(ef.m.material.transparent)ef.m.material.opacity=.7*(1-q)}
+     for(let i=dashGhosts.length-1;i>=0;i--){let gh=dashGhosts[i];gh.life-=dt;gh.mat.opacity=Math.max(0,gh.life/.2*.32);if(gh.life<=0){scene.remove(gh.g);gh.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});gh.mat.dispose();dashGhosts.splice(i,1)}}
+    for(let i=effects.length-1;i>=0;i--)if(effects[i].t>=effects[i].d){scene.remove(effects[i].m);effects.splice(i,1)}
+
+    let dealerDist=player.position.distanceTo(dealer.position);
+    let qDist1=player.position.distanceTo(questGiver1.position);
+    let qDist2=player.position.distanceTo(questGiver2.position);
+
+    dealerNameSprite.material.opacity=dealerDist<6?THREE.MathUtils.clamp((6-dealerDist)/2,0,1):0;
+
+    if(dealerDist<4.5&&!shopOpen){
+      $('interact').textContent='E · WEAPONS DEALER';
+      $('interact').style.display='block';
+    }else if(qDist1<4.5&&activeQuest!=='bandits'){
+      $('interact').textContent='E · TALK TO QUEST GIVER';
+      $('interact').style.display='block';
+    }else if(qDist2<4.5&&activeQuest!=='boss'){
+      $('interact').textContent='E · TALK TO BOSS QUEST GIVER';
+      $('interact').style.display='block';
+    }else{
+      $('interact').style.display='none';
+    }
+
+    const desired=player.position.clone().add(new THREE.Vector3(Math.sin(yaw)*11,7+pitch*3,Math.cos(yaw)*11));
+    camera.position.lerp(desired,1-Math.exp(-6*dt));
+    camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
   }
-
-  for(let ef of effects){ef.t+=dt;let q=ef.t/ef.d;ef.m.scale.setScalar(.2+q*ef.r);ef.m.material.opacity=.7*(1-q)}
-  for(let i=effects.length-1;i>=0;i--)if(effects[i].t>=effects[i].d){scene.remove(effects[i].m);effects.splice(i,1)}
-
-  let dealerDist=player.position.distanceTo(dealer.position);
-  let qDist1=player.position.distanceTo(questGiver1.position);
-  let qDist2=player.position.distanceTo(questGiver2.position);
-
-  dealerNameSprite.material.opacity=dealerDist<6?THREE.MathUtils.clamp((6-dealerDist)/2,0,1):0;
-
-  if(dealerDist<4.5&&!shopOpen){
-    $('interact').textContent='E · WEAPONS DEALER';
-    $('interact').style.display='block';
-  }else if(qDist1<4.5&&activeQuest!=='bandits'){
-    $('interact').textContent='E · TALK TO QUEST GIVER';
-    $('interact').style.display='block';
-  }else if(qDist2<4.5&&activeQuest!=='boss'){
-    $('interact').textContent='E · TALK TO BOSS QUEST GIVER';
-    $('interact').style.display='block';
-  }else{
-    $('interact').style.display='none';
-  }
-
-  const desired=player.position.clone().add(new THREE.Vector3(Math.sin(yaw)*11,7+pitch*3,Math.cos(yaw)*11));
-  camera.position.lerp(desired,1-Math.exp(-6*dt));
-  camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
-
   renderer.render(scene,camera);
 }
 hud();animate();
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
 </script></body></html>
