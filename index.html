@@ -117,7 +117,7 @@ for(let i=0;i<24;i++){let a=i*2.6,r=15+(i%5)*2;tree(Math.cos(a)*r,Math.sin(a)*r,
 const detailGreen=mat(0x72b85b,.9),pebbleMat=mat(0x9b9b8a,.95),lanternGlow=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffa52d,emissiveIntensity:1.6});
 for(let i=0;i<64;i++){const a=i*2.399,r=5+(i%13)*1.18,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<3.2&&z>0&&z<17)continue;const tuft=new THREE.Group();tuft.position.set(x,.08,z);island.add(tuft);for(let j=0;j<3;j++){let blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.32+(j%2)*.12,5),detailGreen);blade.position.set((j-1)*.09,.15,0);blade.rotation.z=(j-1)*.35;tuft.add(blade)}}
 for(let i=0;i<28;i++){const a=i*2.17,r=7+(i%8)*1.65;const peb=new THREE.Mesh(new THREE.DodecahedronGeometry(.12+(i%3)*.06,0),pebbleMat);peb.position.set(Math.cos(a)*r,.06,Math.sin(a)*r);peb.rotation.set(i*.7,i*.4,i*.3);island.add(peb)}
-function addLantern(x,z){const g=new THREE.Group();g.position.set(x,0,z);island.add(g);cyl(g,0,1.2,0,.07,.09,2.4,wood,8);box(g,0,2.15,0,.48,.48,.48,dark);ball(g,0,2.15,.03,.16,lanternGlow);// Lantern glow is baked into the emissive bulb to keep rendering lightweight.}
+function addLantern(x,z){const g=new THREE.Group();g.position.set(x,0,z);island.add(g);cyl(g,0,1.2,0,.07,.09,2.4,wood,8);box(g,0,2.15,0,.48,.48,.48,dark);ball(g,0,2.15,.03,.16,lanternGlow);const light=new THREE.PointLight(0xffc36b,1.0,7);light.position.set(0,2.15,.2);g.add(light)}
 addLantern(-4,7);addLantern(4,7);addLantern(-7,-5);addLantern(7,-6);
 
 
@@ -303,12 +303,7 @@ $('acceptQuestBtn').onclick=()=>{
 };
 
 const keys={};let started=false,yaw=0,pitch=.2,isRightMouseDown=false,lastMouseX=0,lastMouseY=0;
-$('start').addEventListener('click',()=>{
-  $('overlay').style.display='none';
-  started=true;
-  camera.position.set(0,7,25);
-  camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
-});
+$('start').onclick=()=>{$('overlay').style.display='none';started=true};
 
 window.addEventListener('mousedown',e=>{
   if(e.button===2){isRightMouseDown=true;lastMouseX=e.clientX;lastMouseY=e.clientY;e.preventDefault()}
@@ -342,7 +337,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{for(let k in keys)keys[k]=false});
 
-$('interact').addEventListener('click',()=>{
+$('interact').onclick=()=>{
   if(player.position.distanceTo(dealer.position)<4.5)openShop();
   else if(player.position.distanceTo(questGiver1.position)<4.5 && activeQuest!=='bandits'){
     openQuestModal('bandits');
