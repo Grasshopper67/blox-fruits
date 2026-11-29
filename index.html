@@ -51,32 +51,44 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
 
-// Procedural Web Audio API Sound Generator
+// Procedural Web Audio API Sound Generator with enhanced punch/hit sounds
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSound(type) {
   try {
     if(!audioCtx) return;
     if(audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain); gain.connect(audioCtx.destination);
     const now = audioCtx.currentTime;
-    if(type === 'swing') {
-      osc.type = 'sine'; osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(120, now + 0.15);
+    if(type === 'punch') {
+      // Enhanced punch thud & impact
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(35, now + 0.22);
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.22);
+      osc.start(now); osc.stop(now + 0.22);
+    } else if(type === 'swing') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.type = 'sine'; osc.frequency.setValueAtTime(350, now);
+      osc.frequency.exponentialRampToValueAtTime(100, now + 0.15);
       gain.gain.setValueAtTime(0.12, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
       osc.start(now); osc.stop(now + 0.15);
-    } else if(type === 'hit') {
-      osc.type = 'square'; osc.frequency.setValueAtTime(160, now);
-      osc.frequency.exponentialRampToValueAtTime(40, now + 0.2);
-      gain.gain.setValueAtTime(0.18, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
-      osc.start(now); osc.stop(now + 0.2);
     } else if(type === 'coin') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
       osc.type = 'sine'; osc.frequency.setValueAtTime(800, now);
       osc.frequency.setValueAtTime(1200, now + 0.08);
       gain.gain.setValueAtTime(0.15, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.22);
       osc.start(now); osc.stop(now + 0.22);
     } else if(type === 'jump') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
       osc.type = 'triangle'; osc.frequency.setValueAtTime(150, now);
       osc.frequency.linearRampToValueAtTime(300, now + 0.15);
       gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
@@ -235,7 +247,7 @@ let tip=new THREE.Mesh(new THREE.ConeGeometry(.08,.22,4),glowingSteel);tip.posit
 let hasKatana=false,shopOpen=false,punchTime=0,punching=false;
 sword.visible=false;
 
-// Enemies & Boss
+// Enemies & Boss with attack animation arms and agro flag
 const enemies=[];
 let level=1;
 function spawnEnemy(x,z,isBoss=false){
@@ -255,15 +267,22 @@ function spawnEnemy(x,z,isBoss=false){
   let brim=new THREE.Mesh(new THREE.CylinderGeometry(.57,.63,.1,10),dark);brim.position.y=2.12;g.add(brim);
   let crown=new THREE.Mesh(new THREE.CylinderGeometry(.23,.35,.34,8),dark);crown.position.y=2.33;g.add(crown);
   box(g,.2,2.12,.25,.13,.1,.04,gold);
+
+  let enemyArms=[];
   for(let s of [-1,1]){
     const arm=new THREE.Group();arm.position.set(s*.53,1.38,0);g.add(arm);
     box(arm,0,-.22,0,.26,.48,.28,col);box(arm,0,-.55,.02,.23,.28,.26,skin);
     box(g,s*.23,.34,.04,.34,.66,.38,dark);
     box(g,s*.23,.12,.24,.35,.1,.08,wood);
+    enemyArms.push(arm);
   }
   let bar=box(g,0,2.55,0,1.1,.09,.08,mat(0x3c1c25));
   let maxHp=(isBoss?260:68)*(1+Math.max(0,level-1)*.12);
-  enemies.push({g,hp:maxHp,max:maxHp,bar,alive:true,respawn:0,attack:0,isBoss,home:new THREE.Vector3(x,0,z),knock:new THREE.Vector3()});
+  enemies.push({
+    g, hp:maxHp, max:maxHp, bar, alive:true, respawn:0, attack:0, isBoss,
+    home:new THREE.Vector3(x,0,z), knock:new THREE.Vector3(),
+    aggro:false, arms:enemyArms, attackAnim:0
+  });
 }
 for(const [x,z] of [[-6,2],[6,3],[-12,-4],[12,-5],[-3,-8],[4,-10]])spawnEnemy(x,z);
 spawnEnemy(0, -42, true);
@@ -344,7 +363,6 @@ function showDamageNumber(pos, amount, isCrit=false) {
   div.textContent = `-${amount}`;
   document.body.appendChild(div);
   
-  // Project 3D position to 2D screen
   const tempV = pos.clone();
   tempV.y += 1.8;
   tempV.project(camera);
@@ -409,7 +427,6 @@ window.addEventListener('keydown',e=>{
     else if(player.position.distanceTo(questGiver1.position)<4.5 && activeQuest!=='bandits')openQuestModal('bandits');
     else if(player.position.distanceTo(questGiver2.position)<4.5 && activeQuest!=='boss')openQuestModal('boss');
     else {
-      // Check chests
       for(let chest of chests){
         if(!chest.opened && player.position.distanceTo(chest.g.position)<3.0){
           chest.opened=true;
@@ -445,9 +462,10 @@ $('interact').onclick=()=>{
 
 function damageEnemy(e,damage){
   if(!e.alive)return;
+  e.aggro = true; // Aggro when attacked!
   e.hp-=damage;
   showDamageNumber(e.g.position, damage, damage > 40);
-  playSound('hit');
+  playSound('punch');
   const away=e.g.position.clone().sub(player.position);away.y=0;if(away.lengthSq()>0)e.knock.add(away.normalize().multiplyScalar(e.isBoss?2.1:3.1));
   e.bar.scale.x=Math.max(0,e.hp/e.max);
   if(e.hp<=0){
@@ -500,7 +518,7 @@ function dash(){
 function specialAttack(){
   if(specialCd>0||shopOpen)return;
   specialCd=6.0;
-  playSound('hit');
+  playSound('punch');
   burst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xffa52d,4.5);
   toast('WHIRLWIND SLASH!');
   for(let e of enemies){
@@ -515,7 +533,6 @@ function animate(){
   requestAnimationFrame(animate);
   let dt=Math.min(clock.getDelta(),.033),t=clock.elapsedTime;
   
-  // Cooldown updates
   dashCd=Math.max(0,dashCd-dt);
   specialCd=Math.max(0,specialCd-dt);
   const dashKey=$('keyQ'); if(dashKey){dashKey.classList.toggle('cooling',dashCd>0);dashKey.dataset.cd=dashCd>0?dashCd.toFixed(1)+'s':'';}
@@ -575,15 +592,57 @@ function animate(){
     if(e.alive){
       if(e.knock.lengthSq()>0.001){e.g.position.addScaledVector(e.knock,dt);e.knock.multiplyScalar(Math.max(0,1-dt*8))}
       let d=e.g.position.distanceTo(player.position);
-      if(d<(e.isBoss?23:18)){
+      
+      // Touch/proximity aggro check
+      let touchRange=e.isBoss?3.5:2.8;
+      if(d < touchRange) {
+        e.aggro = true;
+      }
+
+      if(e.aggro){
         let dir=player.position.clone().sub(e.g.position);dir.y=0;
         let range=e.isBoss?3.15:2.35;
-        if(dir.length()>range){dir.normalize();e.g.position.addScaledVector(dir,dt*(e.isBoss?2.0:2.15));e.g.rotation.y=Math.atan2(dir.x,dir.z)}
+        if(dir.length()>range){
+          dir.normalize();e.g.position.addScaledVector(dir,dt*(e.isBoss?2.0:2.15));e.g.rotation.y=Math.atan2(dir.x,dir.z);
+        }
         e.attack-=dt;
-        if(d<(range+.4)&&e.attack<=0){e.attack=e.isBoss?1.0:1.25;hp=Math.max(0,hp-(e.isBoss?24:12));hud();if(hp<=0){hp=maxHp;player.position.set(0,0,14);toast('You were knocked out!')}}
+        if(d<(range+.6)){
+          // Enemy Punch animation progress
+          e.attackAnim = 0.4;
+          if(e.attack<=0){
+            e.attack=e.isBoss?1.0:1.25;
+            hp=Math.max(0,hp-(e.isBoss?24:12));
+            playSound('punch');
+            hud();
+            if(hp<=0){
+              hp=maxHp;
+              player.position.set(0,0,14);
+              toast('You were knocked out!');
+              // Reset all enemies on player death
+              for(let en of enemies){
+                en.aggro = false;
+                en.g.position.copy(en.home);
+              }
+            }
+          }
+        }
       }
+
+      // Handle enemy punch arm animation swing
+      if(e.attackAnim > 0){
+        e.attackAnim -= dt;
+        let swingFactor = Math.sin(e.attackAnim * Math.PI * 5);
+        if(e.arms && e.arms.length >= 2){
+          e.arms[1].rotation.x = -1.2 * swingFactor;
+        }
+      } else {
+        if(e.arms && e.arms.length >= 2){
+          e.arms[1].rotation.x = THREE.MathUtils.lerp(e.arms[1].rotation.x, 0, dt * 10);
+        }
+      }
+
     }else{
-      e.respawn-=dt;if(e.respawn<=0){e.alive=true;e.hp=e.max;e.g.visible=true;e.g.position.copy(e.home);e.bar.scale.x=1}
+      e.respawn-=dt;if(e.respawn<=0){e.alive=true;e.hp=e.max;e.g.visible=true;e.g.position.copy(e.home);e.bar.scale.x=1;e.aggro=false;}
     }
   }
 
